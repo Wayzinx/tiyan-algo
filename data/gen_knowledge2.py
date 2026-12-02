@@ -9,6 +9,7 @@ COURSES = [
     ("harness", "Harness 工程", "包在模型外面、让 Agent 稳定运行的那一层：循环、工具、上下文、权限、扩展、成本。"),
     ("dev", "AI 应用开发实战", "用 Python 把 LLM 应用和 Agent 做出来、测起来、上线运维。"),
     ("arch", "Agent 系统架构与生产落地", "生产级 Agent 系统怎么设计、怎么扛住线上：架构、编排、护栏、路由、观测和案例。"),
+    ("fullstack", "AI 全栈工程与落地", "面向 AI 应用与 AI 全栈岗位补齐端到端工程能力：流式前端、异步高并发、多租户 RAG 存储、MCP 与开源框架、AI Coding 工作流与独立公网部署。"),
 ]
 _fp = os.path.join(D, ".forbidden.txt")
 FORBIDDEN = [w.strip() for w in open(_fp, encoding="utf-8")] if os.path.exists(_fp) else []

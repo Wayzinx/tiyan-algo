@@ -162,7 +162,7 @@ function viewHome() {
         h("p", { class: "muted" }, "按你的简历和项目出题、追问；每题五维打分，给出优化后的回答和要补的知识，最后出复盘报告。")),
       h("a", { class: "panel hub", href: "#py" }, h("div", { class: "eyebrow" }, "Python 刷题语法"), h("h2", null, "思路有了，别卡在写法上"),
         h("p", { class: "muted" }, `${PYDATA.sections.length} 节：切片、推导式、deque、Counter、heapq、bisect、排序、递归、输入输出、常见坑……每个例子都能直接运行。`)),
-      h("a", { class: "panel hub", href: "#kb" }, h("div", { class: "eyebrow" }, "AI 知识"), h("h2", null, "大模型、Agent、Harness"),
+      h("a", { class: "panel hub", href: "#kb" }, h("div", { class: "eyebrow" }, "AI 知识"), h("h2", null, "大模型、Agent、Harness 与 AI 全栈"),
         h("p", { class: "muted" }, `${KNOW.length} 门课 ${KNOW.reduce((n, c) => n + c.sections.length, 0)} 节：原理、工程和开发实战，每节有面试问答和自测，不懂就问 AI。`))),
     h("section", { class: "panel" },
       h("div", { class: "panel-h" }, h("h2", null, "怎么刷才记得住")),

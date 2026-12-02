@@ -141,7 +141,7 @@ def comp_chapter(chapter_ids, errors):
     mp = os.path.join(D, "comp", "map.md")
     cards = [dict(id="comp-" + pf["id"], q=f"说说你对 {pf['name']} 的理解：特性、优缺点，什么时候该用？", level=1, short=pf["say"], points=pf["points"],
                   explain=profile_md(pf), followups=pf["followups"], pitfalls=[], hook="", profile=pf) for pf in profiles if isinstance(pf, dict) and pf.get("name")]
-    return dict(id="comp", order=0, name="组件画像", blurb="MySQL、Redis、MQ、ES……特性、优缺点、选型和测试要点",
+    return dict(id="comp", order=0, name="组件画像", blurb="MySQL、Redis、MQ、ES、向量库、FastAPI、LangGraph、vLLM……特性、优缺点、选型和测试要点",
                 map=open(mp, encoding="utf-8").read() if os.path.exists(mp) else "", cards=cards)
 
 

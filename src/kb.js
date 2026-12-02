@@ -266,7 +266,7 @@ function qaList(title, list, open) {
 }
 
 // ---------- AI 知识 ----------
-const KNOW_TEACHER = `你是「题眼」里的 AI 学习助教，帮学习者系统学习大模型、Agent、Harness 和 AI 应用开发，并准备相关面试。
+const KNOW_TEACHER = `你是「题眼」里的 AI 学习助教，帮学习者系统学习大模型、Agent、Harness、AI 应用开发和 AI 全栈工程，并准备相关面试。
 规则：
 1. 先在站内资料里找依据：可以用 search_notes 搜索、read_section 读全文；用户消息里也可能附了相关段落。资料里没写的，用你自己的知识补充，并说明“站内资料没写，以下是通用知识”。
 2. 讲解顺序：一句话核心 → 关键概念（用类比讲清楚）→ 具体例子 → 容易误解的点；面试相关的问题，给出能直接说出口的回答要点。
@@ -292,8 +292,8 @@ function viewKB(sub) {
       kbPageTabs(key), body);
   }
   return viewCourse({
-    key: "ai", eyebrow: "AI 知识", title: "大模型、Agent、Harness，一节一节学透",
-    lede: "五门课：大模型原理、Agent 原理、Harness 工程、AI 应用开发实战、Agent 系统架构与生产落地。每节分「讲解 / 练习 / 深挖」：讲解到原理、实现和生产落地；练习有选择题和简答题，AI 老师阅卷；深挖是面试官的层层追问，还能结合你的项目模拟面试。",
+    key: "ai", eyebrow: "AI 知识", title: "大模型、Agent、Harness 与 AI 全栈，一节一节学透",
+    lede: "六门课：大模型原理、Agent 原理、Harness 工程、AI 应用开发实战、Agent 系统架构与生产落地、AI 全栈工程与落地。每节分「讲解 / 练习 / 深挖」：讲解到原理、实现和生产落地；练习有选择题和简答题，AI 老师阅卷；深挖是面试官的层层追问，还能结合你的项目模拟面试。",
     pageTabs: kbPageTabs("kb"),
     groups: () => knowGroups(),
     text: knowText,
@@ -303,7 +303,7 @@ function viewKB(sub) {
     placeholder: "问任何不懂的：比如“harness 和 agent 框架有什么区别？”（Enter 发送）",
     intro: "我会先在站内课程里找依据再回答，并标出出处。读到不懂的地方，用正文上方的按钮；也可以在页面任何地方选中文字，问右下角的小眼。",
     chatActions: [
-      { label: "给我一条学习路线", run: c => c.send("根据站内五门课的目录，给我一条 3 周的学习路线：每天学哪几节、配哪些手写实战、学完应该能回答什么问题、怎么检验自己学会了。", { label: "学习路线" }) },
+      { label: "给我一条学习路线", run: c => c.send("根据站内六门课的目录，给我一条 3 周的学习路线：每天学哪几节、配哪些手写实战、学完应该能回答什么问题、怎么检验自己学会了。", { label: "学习路线" }) },
       { label: "随机考我一题", run: c => c.send("从站内课程里随机挑一个重要知识点，出一道面试式问题考我。只出题，等我回答后再点评，先别给答案。", { label: "随机考我一题", noPrefetch: true }) },
       { label: "面试高频 10 问", run: c => c.send("列出 Agent 开发 / AI 应用开发方向面试最常问的 10 个问题，按重要程度排序；每题给一句话答题要点，并标出对应的站内小节。", { label: "面试高频 10 问" }) },
     ],
