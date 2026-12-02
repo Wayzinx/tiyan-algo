@@ -74,6 +74,8 @@ function viewRoad() {
         h("div", { class: "eyebrow" }, `学习路线 · 更新于 ${ROAD.updated || ""}`),
         h("h1", null, "AI 应用开发：要学什么，", h("span", { class: "circ" }, "先学什么", h("span", { html: CIRCLE }))),
         h("p", { class: "lede" }, "根据招聘 JD 整理：岗位要什么、分几档，再按 P0 / P1 / P2 排好要补的能力。每一项都写了达标标准，并链到站里对应的课、八股和项目。"),
+        h("div", { class: "row" }, h("a", { class: "btn primary", href: "#kb-roadmap" }, "打开大厂实操讲义 →"),
+          h("span", { class: "small muted" }, "按章节学原理、做任务、验收，再完成一个两周项目。")),
         h("div", { class: "stats" },
           h("div", { class: "stat" }, h("b", null, `${sm.done}`, h("small", { class: "faint", style: "font-size:14px" }, ` / ${sm.total}`)), h("span", null, "已达标")),
           h("div", { class: "stat" }, h("b", null, sm.doing), h("span", null, "在学")),

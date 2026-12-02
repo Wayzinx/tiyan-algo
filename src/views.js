@@ -8,7 +8,7 @@ function parseRoute() {
   if (t.startsWith("t-")) return { view: "pattern", key: t.slice(2) };
   if (t.startsWith("p-")) return { view: "ws", id: t.slice(2) };
   if (["learn", "problems", "review", "quiz", "ask", "kb", "py", "mock"].includes(t)) return { view: t };
-  if (["kb-daily", "kb-labs", "kb-wrong"].includes(t)) return { view: "kb", sub: t };
+  if (["kb-roadmap", "kb-daily", "kb-labs", "kb-wrong"].includes(t)) return { view: "kb", sub: t };
   if (t.startsWith("lab-")) return { view: "lab", id: t.slice(4) };
   if (t === "cap") return { view: "caps" };
   if (t === "sd") return { view: "sd", sub: "" };

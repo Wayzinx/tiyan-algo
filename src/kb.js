@@ -273,7 +273,7 @@ const KNOW_TEACHER = `你是「题眼」里的 AI 学习助教，帮学习者系
 3. 引用站内资料时在句末标【课程 › 小节】，出处必须真实存在。
 4. 中文，口语化、准确、简洁，用 Markdown。不确定就直说，不要编造版本号、数字和论文结论。`;
 
-const KB_TABS = [["kb", "课程"], ["kb-daily", "每日练习"], ["kb-labs", "手写实战"], ["kb-wrong", "错题本"]];
+const KB_TABS = [["kb", "课程"], ["kb-roadmap", "大厂实操"], ["kb-daily", "每日练习"], ["kb-labs", "手写实战"], ["kb-wrong", "错题本"]];
 function kbPageTabs(cur) {
   const wrong = Object.values(EX.all()).filter(r => EX.wrong(r)).length;
   return h("nav", { class: "page-tabs", "aria-label": "AI 知识" }, KB_TABS.map(([k, t]) => h("a", { href: "#" + k, class: k === cur ? "on" : "" }, t,
@@ -283,6 +283,7 @@ function kbPageTabs(cur) {
 function viewKB(sub) {
   NOTES.load();
   const key = sub || "kb";
+  if (key === "kb-roadmap") return viewRoadmap();
   if (key !== "kb") {
     const body = key === "kb-daily" ? viewDaily() : key === "kb-labs" ? viewLabList() : viewWrong();
     const titles = { "kb-daily": ["每日练习", "每天 8 题，保持手感"], "kb-labs": ["手写实战", "面试要你手写的，先在这里写一遍"], "kb-wrong": ["错题本", "答错的题，再做一遍"] };

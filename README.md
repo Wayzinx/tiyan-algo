@@ -35,6 +35,7 @@ cd ~/tiyan-algo && node server.mjs                                         # 打
 - `data/`：内容和校验脚本
   - 算法题库：`problems.py` → `gen.py` → `problems.json`
   - AI 知识（5 门课）：`k2/*.py` → `gen_knowledge2.py` → `knowledge.json`
+  - 大厂实操讲义（`#kb-roadmap`，由「路线」页与「AI 知识」进入）：`roadmap.py` 由 `build.py` 内嵌，`src/roadmap.js` 复用课程阅读器；每节含动手任务、掌握标准、面试自测及站内课程或实战链接。
   - 手写实战：`labs/*.py` → `gen_labs.py`（需要带 numpy 的 Python 3.12）→ `labs.json`
   - Python 刷题语法：`python_features.py` → `gen_python.py` → `python.json`
   - 算法题独立校验：`oracles.py`（每题的暴力解 + 随机小输入 + 性能用的大输入），`gen.py` 会交叉验证参考解
