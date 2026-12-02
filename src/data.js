@@ -7,6 +7,7 @@ const DATA_GROUPS = [
   ["项目实战", k => k.startsWith("tiyan:cap")],
   ["八股（闪卡进度、摸底记录、自测草稿）", k => k.startsWith("tiyan:bg")],
   ["思路阶梯与盲写基本功", k => k.startsWith("tiyan:think")],
+  ["学习路线进度", k => k.startsWith("tiyan:road")],
   ["我的笔记", k => k === "tiyan:kb:docs"],
   ["偏好设置", k => /^tiyan:(rate|narrate|dsconf)$/.test(k)],
 ];

@@ -619,7 +619,7 @@ select.btn { padding-right: 8px; }
 .site-foot { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 8px 40px; display: flex; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3); }
 .site-foot a { color: var(--ink-2); }
 .cap-row { grid-template-columns: 74px minmax(0, 1fr) 80px 64px 150px; }
-/* 导航有 14 项：1240px 以下收进菜单按钮，避免横向滚动看不到后面的入口 */
+/* 导航有 15 项：1240px 以下收进菜单按钮，避免横向滚动看不到后面的入口 */
 @media (max-width: 1240px) {
   .menu-btn { display: inline-flex; }
   .topbar-in { position: relative; }
@@ -1117,3 +1117,45 @@ html { scrollbar-color: color-mix(in srgb, var(--ink-3) 45%, transparent) transp
 .pf-tile .tag { justify-self: start; }
 .pf-tile small { color: var(--ink-2); font-size: 13px; line-height: 1.55; }
 @media (max-width: 760px) { .pf-2col { grid-template-columns: 1fr; } }
+
+/* ---------- 路线（src/road.js） ---------- */
+.road-next { font-size: 14.5px; }
+.road-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.road-bars { display: grid; gap: 7px; }
+.road-bar { display: grid; grid-template-columns: minmax(0, 12em) minmax(40px, 1fr) 3.2em; gap: 10px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
+.road-bar .track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.road-bar .track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.road-bar b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+.road-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.road-tier blockquote { margin: 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; font-size: 13.5px; line-height: 1.65; color: var(--ink-2); }
+.road-learn { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 3px; font-size: 14px; line-height: 1.6; }
+.road-items { display: grid; gap: 10px; }
+.road-item { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); scroll-margin-top: calc(var(--top, 60px) + 12px); }
+.road-item > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
+.road-item > summary::-webkit-details-marker { display: none; }
+.road-item > summary:hover .road-it { color: var(--accent); }
+.road-item[open] > summary { border-bottom: 1px solid var(--line-2); }
+.road-item.is-done .road-it { color: var(--ink-3); }
+.road-it { flex: 1; min-width: 0; font-weight: 600; }
+.road-body { padding: 12px 14px 14px; display: grid; gap: 12px; }
+.road-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink-3); flex: none; }
+.road-dot.s1 { border-color: var(--amber); background: var(--amber-soft); }
+.road-dot.s2 { border-color: var(--green); background: var(--green); }
+.road-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.road-link { font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--ink-2); text-decoration: none !important; background: var(--surface); }
+.road-link:hover { border-color: var(--accent); color: var(--accent); }
+.road-link small { color: var(--ink-3); margin-right: 5px; font-size: 11.5px; }
+.road-ms { display: grid; gap: 10px; }
+.road-m { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.road-m label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; cursor: pointer; }
+.road-m input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; }
+.road-m.done .t { text-decoration: line-through; color: var(--ink-3); }
+@media (max-width: 640px) {
+  .road-stats { grid-template-columns: minmax(0, 1fr); }
+  .road-bar { grid-template-columns: minmax(0, 8.5em) minmax(30px, 1fr) 2.8em; font-size: 13px; }
+}
+
+/* 导航 15 项：收窄每项的左右留白，保证 1241px 以上一行放得下（要写在 .nav a 的基础样式之后才生效） */
+.nav a { padding: 6px 9px; }
+@media (max-width: 1520px) and (min-width: 1241px) { .nav a { padding: 6px 7px; } }
+@media (max-width: 1320px) and (min-width: 1241px) { .nav a { padding: 6px 6px; } }

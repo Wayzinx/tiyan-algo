@@ -1,5 +1,5 @@
 // ---------- 顶栏 / 路由 ----------
-const NAV = [["home", "首页"], ["learn", "题型"], ["py", "Python"], ["problems", "题库"], ["review", "复习"], ["think", "思路"], ["bg", "八股"], ["kb", "AI 知识"], ["sd", "设计编码"], ["fs", "全栈"], ["cap", "项目实战"], ["mock", "模拟面试"], ["iv", "面经"], ["ask", "问老师"]];
+const NAV = [["home", "首页"], ["road", "路线"], ["learn", "题型"], ["py", "Python"], ["problems", "题库"], ["review", "复习"], ["think", "思路"], ["bg", "八股"], ["kb", "AI 知识"], ["sd", "设计编码"], ["fs", "全栈"], ["cap", "项目实战"], ["mock", "模拟面试"], ["iv", "面经"], ["ask", "问老师"]];
 let cleanups = [];
 function onLeave(fn) { cleanups.push(fn); }
 function parseRoute() {
@@ -18,6 +18,7 @@ function parseRoute() {
   if (t === "fs") return { view: "fs", sub: "" };
   if (t.startsWith("fs-")) return { view: "fs", sub: t.slice(3) };
   if (t === "data") return { view: "data" };
+  if (t === "road" || t.startsWith("road-")) return { view: "road" };
   if (t === "think") return { view: "think", sub: "" };
   if (t.startsWith("think-")) return { view: "think", sub: t.slice(6) };
   if (["bg", "bg-comp", "bg-read", "bg-cards", "bg-probe"].includes(t)) return { view: "bg", sub: t };
@@ -151,10 +152,12 @@ function viewHome() {
         h("div", { class: "panel-h" }, h("h2", null, "题型地图"), h("span", { class: "small faint" }, "13 个题型，覆盖面试里绝大多数题")),
         patternTiles())),
     h("div", { class: "hubs" },
+      h("a", { class: "panel hub", href: "#road" }, h("div", { class: "eyebrow" }, "学习路线"), h("h2", null, "AI 应用开发：先学什么"),
+        h("p", { class: "muted" }, (() => { const sm = roadSummary(); return `按招聘 JD 整理的 ${sm.total} 项能力，分 P0 / P1 / P2，每项有达标标准并链到站内的课和八股。已达标 ${sm.done} 项，作品集里程碑 ${sm.ms} / ${sm.msTotal}。`; })())),
       h("a", { class: "panel hub", href: "#think" }, h("div", { class: "eyebrow" }, "思路"), h("h2", null, "拿到题没思路？按五步走"),
         h("p", { class: "muted" }, `看输出定方向 → 写暴力 → 找浪费 → 换工具 → 写不变量。${Object.keys(THINK.ladders).length} 道题有分步思路阶梯，关键行填空真跑测试；另有 ${THINK.kit.length} 个 Python 盲写基本功。`)),
       h("a", { class: "panel hub", href: "#bg" }, h("div", { class: "eyebrow" }, "八股"), h("h2", null, "面试官摸底，先说出 30 秒版"),
-        h("p", { class: "muted" }, `${BG.chapters.length} 章 ${BG_CARDS.length} 张卡：数据结构、线程安全、MySQL、Redis、MQ、网络、操作系统、Python / Java、设计模式、测试基础。闪卡复习 + 限时摸底 + AI 按得分点打分。`)),
+        h("p", { class: "muted" }, `${BG.chapters.length} 章 ${BG_CARDS.length} 张卡：数据结构、线程安全、MySQL、Redis、MQ、网络、操作系统、Python / Java、设计模式、测试基础，以及 RAG、LLM 应用工程、Agent 框架。闪卡复习 + 限时摸底 + AI 按得分点打分。`)),
       h("a", { class: "panel hub", href: "#mock" }, h("div", { class: "eyebrow" }, "模拟面试"), h("h2", null, "让 AI 面试官先问你一遍"),
         h("p", { class: "muted" }, "按你的简历和项目出题、追问；每题五维打分，给出优化后的回答和要补的知识，最后出复盘报告。")),
       h("a", { class: "panel hub", href: "#py" }, h("div", { class: "eyebrow" }, "Python 刷题语法"), h("h2", null, "思路有了，别卡在写法上"),
@@ -514,7 +517,7 @@ function viewAsk() {
         h("div", { class: "row" }, btn), status)));
 }
 
-const VIEWS = { home: viewHome, learn: viewLearn, pattern: viewPattern, problems: viewProblems, review: viewReview, quiz: viewQuiz, ask: viewAsk, kb: r => viewKB(r.sub), lab: r => viewLab(r), py: () => viewPython(), mock: () => viewMock(), caps: () => viewCapList(), sd: r => viewSD(r), fs: r => viewFS(r), iv: r => viewIV(r), think: r => viewThink(r), bg: r => viewBG(r), cap: r => viewCap(r), data: () => viewData(), ws: r => viewWorkspace(r) };
+const VIEWS = { home: viewHome, learn: viewLearn, pattern: viewPattern, problems: viewProblems, review: viewReview, quiz: viewQuiz, ask: viewAsk, kb: r => viewKB(r.sub), lab: r => viewLab(r), py: () => viewPython(), mock: () => viewMock(), caps: () => viewCapList(), sd: r => viewSD(r), fs: r => viewFS(r), iv: r => viewIV(r), think: r => viewThink(r), bg: r => viewBG(r), road: () => viewRoad(), cap: r => viewCap(r), data: () => viewData(), ws: r => viewWorkspace(r) };
 
 // ---------- 外观：配色（雾紫 / 青瓷 / 暖杏）和深浅色 ----------
 const THEME_PALETTES = [["violet", "雾紫", "#7C6CFF", "#3D8BFF"], ["teal", "青瓷", "#0E9590", "#2A9DD8"], ["sand", "暖杏", "#C4562D", "#DE8A3B"]];
