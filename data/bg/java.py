@@ -11,11 +11,13 @@ CHAPTER = dict(
 | 列表与文本 | ArrayList、LinkedList、StringBuilder 怎么选？ | 按索引多用动态数组；链表插入先付定位成本；循环拼接复用缓冲区 |
 | 并发容器 | ConcurrentHashMap 如何并发写？ | JDK 8 空桶用 CAS，冲突桶局部加锁，复合操作用原子 API |
 | 锁与内存模型 | synchronized、ReentrantLock、volatile 各保什么？ | 锁管互斥和可见性，volatile 管可见性和有序性，不让复合更新变原子 |
+| 并发框架 | CAS 和 AQS 怎么撑起 JUC 工具？ | CAS 乐观无锁更新，AQS 用 state + CLH 队列统一封装阻塞与唤醒 |
 | 线程与任务 | 线程池为何要有界，ThreadLocal 为什么要清？ | 过载要显式背压；线程反复复用，任务结束不等于线程结束 |
 | 类型与加载 | 接口和抽象类怎么取舍，委派解决什么？ | 接口定义契约，抽象类共享基类状态；加载先委派，类型还取决于定义加载器 |
 | JVM 与排障 | 堆、栈、元空间存什么，GC 做什么？ | 先认清分配失败的区域；GC 回收不可达对象，排障用曲线、线程栈和对象引用取证 |
+| Spring 核心 | Bean 生命周期、循环依赖和事务失效怎么答？ | 生命周期在后置处理器织入 AOP；三级缓存为循环依赖延迟生成代理；同类自调与吞异常易让事务失效 |
 
-**复习顺序**：先讲 `equals` 和 `hashCode`，再画 HashMap 的一次 `put`，对照并发版本。第二遍画线程栈和共享堆，比较锁、volatile、线程池。最后挑“线程池卡死”或“老年代涨不停”做一次排查演练，反问自己每个推断由哪份证据支持。""",
+**复习顺序**：先讲 `equals` / `hashCode` 和 HashMap / CHM，再画线程栈、共享堆、锁、CAS/AQS 与线程池；接着走通 JVM 内存、GC 与排障三板斧，最后用 Spring Bean 生命周期、三级缓存和 `@Transactional` 串起业务工程落地。""",
     cards=[
         dict(
             id="java-hashmap",
@@ -567,6 +569,92 @@ jstat -gcutil 1234 1000 10
             pitfalls=["把一次线程快照当 CPU 热点的充分证据", "看到 OOM 就扩大堆或在生产直接做全量转储，不核对错误类型和开销"],
             hook="在隔离演练中分别造 CPU 热循环、相反加锁顺序和任务缓存留存，要求值班者给出线程栈、等待环或保留路径证据。修复后复跑原负载，确认吞吐、尾延迟和回收后基线恢复。",
             mnemonic="CPU 找热线程，锁找等待环，内存找保留链。",
+        ),
+        dict(
+            id="java-aqs-cas",
+            q="CAS 和 AQS 是什么原理？JUC 并发工具怎么基于它实现？",
+            level=1,
+            short="CAS 是硬件原语支持的无锁比较交换（预期值相符才写新值），适合低竞争更新，但有 ABA、自旋耗 CPU 和单变量限制；高并发计数可用 LongAdder 分段累加。AQS 用 volatile int state 表示资源状态，配合双向等待队列和 LockSupport 阻塞唤醒，用模板方法支起独占锁与共享工具，ReentrantLock、Semaphore 和 CountDownLatch 都建在它之上。",
+            points=[
+                "说明 CAS 三个操作数（内存位置、预期值、新值）及硬件原子语义",
+                "讲清 CAS 三大局限：ABA 问题（版本号解决）、高竞争自旋、仅保单变量",
+                "说明 AQS 核心结构：volatile int state + CLH 变体双向等待队列 + CAS 抢锁",
+                "区分独占模式（ReentrantLock）和共享模式（Semaphore / CountDownLatch）",
+                "高并发热点计数用 LongAdder 分槽累加，减少单变量 CAS 冲突",
+            ],
+            explain="""### 乐观更新先试，抢不到再排队
+并发控制有两条主思路：悲观锁先拿锁再干活，乐观更新假设冲突少、直接尝试改值。CAS（Compare-And-Swap）就是典型的乐观原语：给定内存地址 `V`、预期旧值 `A` 和新值 `B`，只有当前值等于 `A` 时才原子改成 `B`，否则返回失败，调用方通常循环重试。JDK 底层通过 `Unsafe` 或 `VarHandle` 映射到 CPU 的原子指令（如 x86 的 `lock cmpxchg`）。
+
+### CAS 的三个常见坑与解法
+| 问题 | 为什么会出现 | 工程怎么解 |
+|---|---|---|
+| ABA 问题 | 值从 A 改成 B 又改回 A，CAS 误以为没变过 | 用 `AtomicStampedReference` 挂版本号，或避免复原旧状态 |
+| 高竞争空转 | 大量线程反复 CAS 失败、自旋烧 CPU | 热点累加换 `LongAdder`（Cell 分段再汇总），重临界区用锁 |
+| 只保单变量 | 两个字段要一起保持一致，两次 CAS 仍有中间态 | 合并成不可变对象用 `AtomicReference` 整体替换，或直接加锁 |
+
+### AQS 如何把“抢资源”和“排队”拆开
+如果每次抢锁失败都空转自旋，CPU 会被白白吃光。AQS（`AbstractQueuedSynchronizer`）是 JUC 的同步器骨架，它只盯两样东西：一个 `volatile int state` 记录资源余量或重入次数，一个 FIFO 双向同步队列存放没抢到资源的线程节点。
+
+1. **模板方法分工**：AQS 自己管排队、入队 CAS、通过 `LockSupport.park/unpark` 挂起和唤醒线程；子类只需重写 `tryAcquire` / `tryRelease`（独占）或 `tryAcquireShared` / `tryReleaseShared`（共享），定义 `state` 的业务含义。
+2. **独占与共享对照**：`ReentrantLock` 是独占模式，`state=0` 表示空闲，同一线程重入时 `state+1`；非公平锁一来就先 CAS 抢一次，公平锁先检查队列里是否已有前驱在等。`Semaphore` 是共享模式，`state` 存剩余许可数；`CountDownLatch` 也是共享模式，`state` 存倒计时，减到 0 时批量唤醒等待线程。
+3. **条件队列**：`ReentrantLock.newCondition()` 对应 AQS 内部的 `ConditionObject` 单向条件队列。线程 `await()` 会释放锁并进入条件队列，被 `signal()` 后再转移回主同步队列重新参与抢锁。
+
+### 面试怎么说
+先一句话点明“CAS 解决无锁抢态，AQS 解决抢不到时怎么排队休眠”，再用 `state + 双向队列` 串起 ReentrantLock、Semaphore、CountDownLatch 三个具体例子，最后补一句高并发计数为什么用 `LongAdder` 替代 `AtomicLong`。""",
+            followups=[
+                dict(q="为什么 ReentrantLock 默认是非公平锁？", a="非公平锁允许刚到达的线程先尝试直接 CAS 抢锁，减少一次挂起和上下文切换的开销，整体吞吐通常更高；代价是极端竞争下队列中的线程可能等待更久。"),
+                dict(q="CountDownLatch 和 CyclicBarrier 有什么区别？", a="CountDownLatch 让一批等待线程等倒计时归零，是一次性的；CyclicBarrier 让一组线程彼此到达屏障后再一起放行，支持重置复用，内部基于 ReentrantLock 和 Condition 实现。"),
+                dict(q="LongAdder 为什么比 AtomicLong 快？会不会读到不精确的值？", a="高竞争时它把累加分散到多个 Cell 槽位上并行 CAS，最后求和时汇总 base 与各槽；它适合统计计数，求合过程无全局锁，读到的是高并发下的弱一致近似快照。"),
+            ],
+            pitfalls=["把 CAS 说成完全没有开销，忽略高竞争下的自旋风暴与缓存行乒乓", "只背 AQS 名字却说不出 state 字段和同步队列如何配合工作"],
+            hook="压测高并发限流器或任务计数器时，用屏障同时放行数十个线程对比 AtomicLong、LongAdder 和 ReentrantLock 的吞吐与 CPU 占用，同时在多轮重试中验证许可数或计数不会出现负值或漏减。",
+            mnemonic="CAS 比旧写新防 ABA；AQS 靠 state 加队列，独占共享各写 try。",
+        ),
+        dict(
+            id="java-spring-core",
+            q="Spring Bean 生命周期、循环依赖三级缓存和 @Transactional 为什么会失效？",
+            level=1,
+            short="Spring Bean 按实例化、属性填充、Aware、BeanPostProcessor 前置、初始化、后置（AOP 动态代理在此生成）、使用和销毁走完周期。单实例字段循环依赖靠三级缓存：一级放成品，二级放提前暴露的半成品，三级放 ObjectFactory，三级存在的意义是只在发生循环依赖时才提前创建 AOP 代理。@Transactional 基于代理，非 public、同类自调用、吞异常、受检异常或跨线程都会失效。",
+            points=[
+                "按顺序说清 Bean 生命周期关键节点，点明 AOP 代理通常在初始化后置处理器产生",
+                "说清三级缓存各自职责：一级成品、二级早期引用、三级 ObjectFactory 工厂",
+                "解释为什么不能只用二级缓存：避免无循环依赖时提前破坏生命周期生成代理",
+                "说明构造器循环依赖无法靠三级缓存解，可用 @Lazy 或重构解耦",
+                "准确列出 @Transactional 至少 5 个高频失效场景及对应修复方式",
+            ],
+            explain="""### Bean 生命周期：先把主线按四个阶段记住
+面试不需要背几十个接口全名，先把四段主线说清再点出扩展钩子：
+1. **实例化与注入**：容器解析 `BeanDefinition`，反射调用构造器建出原始对象，随后填充属性（依赖注入）。
+2. **回调与初始化**：依次执行 `Aware` 回调（拿到 BeanName、ApplicationContext 等）→ `BeanPostProcessor.postProcessBeforeInitialization` → 初始化方法（`@PostConstruct`、`InitializingBean.afterPropertiesSet`、`init-method`）→ `BeanPostProcessor.postProcessAfterInitialization`。
+3. **AOP 织入点**：正常情况下，如果 Bean 需要事务、日志或自定义切面，动态代理对象正是在**初始化之后**的 `BeanPostProcessor` 里包装生成的。
+4. **使用与销毁**：成品进入单例池对外提供服务；容器关闭时触发 `@PreDestroy` / `DisposableBean.destroy`。
+
+### 循环依赖：为什么偏要三层缓存，不是两层？
+设单例 `A` 和 `B` 互相属性注入：`A` 实例化后刚要填属性 `B`，此时 `A` 还没初始化。Spring 在 `A` 刚实例化完时，把一个 `ObjectFactory` 放进**三级缓存**（`singletonFactories`）。随后创建 `B`，`B` 注入 `A` 时触发这个工厂，把拿到的早期引用放进**二级缓存**（`earlySingletonObjects`）并移除三级缓存；等 `B` 初始化成完整品进**一级缓存**（`singletonObjects`），`A` 也就拿到 `B` 并完成初始化进入一级缓存。
+
+关键追问：**只用二级缓存不行吗？** 如果没有 AOP，两级确实够了；但有 AOP 时，普通 Bean 希望在初始化完成后才由后置处理器生成代理。三级缓存存的是“延迟求值工厂”：没有循环依赖时根本不会触发它；真发生循环依赖时才由工厂提前生成代理对象放进二级缓存，既保证了代理单例一致，又不破坏普通 Bean 的标准生命周期。若改成**构造器注入**，对象还没实例化完就没法放进三级缓存，只能靠 `@Lazy` 延迟代理或拆分公共依赖解决。
+
+### @Transactional 为什么明明加了注解却不回滚？
+Spring 声明式事务底层靠 AOP 代理拦截方法，并在当前线程的 `ThreadLocal` 里绑定数据库连接。理解这两句话，7 个经典失效坑不用死背：
+| 失效原因 | 本质 | 怎么修 |
+|---|---|---|
+| 方法不是 `public` | Spring 代理默认不拦截非 public 方法 | 改为 `public` |
+| 同类内部 `this.save()` 自调用 | 绕过了外层代理对象，直接调原始对象 | 拆到独立 Service，或注入自身代理 |
+| `try-catch` 吞掉异常未重抛 | 代理看不到异常，默认提交事务 | 捕获后重抛或手动 `setRollbackOnly()` |
+| 抛出受检异常（如 `IOException`） | 默认仅对 `RuntimeException` 和 `Error` 回滚 | 显式声明 `rollbackFor = Exception.class` |
+| 方法内开新线程异步写库 | 事务上下文在 `ThreadLocal`，子线程拿不到同一连接 | 避免在事务内靠子线程保原子，改用事件/事务提交后执行 |
+| 类未被 Spring 管理或表引擎不支持 | 没有代理或存储引擎（如 MyISAM）不支持事务 | 加 `@Service` 等注解，确保 InnoDB |
+
+### 面试怎么说
+用一句话把三件事串成一条线：“Spring 靠容器管生命周期、靠后置处理器织入 AOP 代理、靠三级缓存把循环依赖与代理创建解耦，而 `@Transactional` 的坑基本都是绕过了代理或打破了异常处理与线程绑定约定。”""",
+            followups=[
+                dict(q="JDK 动态代理和 CGLIB 有什么区别？Spring Boot 默认用哪个？", a="JDK 动态代理基于接口实现，要求目标类实现接口；CGLIB 通过生成目标类子类拦截方法，因此无法代理 final 类和 final 方法。Spring Boot 2.x 及以后默认开启 proxyTargetClass=true，优先使用 CGLIB 代理。"),
+                dict(q="事务传播行为 REQUIRED、REQUIRES_NEW 和 NESTED 有何区别？", a="REQUIRED 加入当前事务，无则新建；REQUIRES_NEW 挂起外层并独立开新事务，内层提交不受外层回滚影响；NESTED 基于数据库 Savepoint，内层可单独回滚但不脱离外层，外层回滚时内层一起回滚。"),
+                dict(q="Spring Boot 自动装配是怎么把 Starter 里的 Bean 加载进来的？", a="@SpringBootApplication 包含 @EnableAutoConfiguration，启动时扫描依赖 jar 中 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports（Boot 2 为 spring.factories）里的配置类，再按 @ConditionalOnClass、@ConditionalOnMissingBean 等条件按需注册 Bean。"),
+            ],
+            pitfalls=["说三级缓存是为了提升性能，而说不出延迟生成 AOP 代理这一核心目的", "把同类自调用事务失效归因成数据库锁问题，忽略代理拦截机制"],
+            hook="接口与集成测试里专门构造同类自调用、受检异常、try-catch 吞异常和异步子线程写库四个反例，断言数据库真实回滚行数与隔离状态，别只靠单测 mock Service 放过代理失效。",
+            mnemonic="周期后置织 AOP，三级工厂缓代理；事务失效看五点：权限、自调、吞异常、受检与换线程。",
         ),
     ],
 )
